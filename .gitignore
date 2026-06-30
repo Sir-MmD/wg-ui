@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# WG-UI database (lives next to the code) + SQLite sidecar files
+/wg-ui.db
+/wg-ui.db-wal
+/wg-ui.db-shm
+/wg-ui.db-journal
+
+# WG-UI runtime data (secrets, WireGuard volume)
+/data/
+.env
+
+# OS / editor
+.DS_Store
+*.swp

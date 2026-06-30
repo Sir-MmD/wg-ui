@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · {{ app_name }}</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="login-wrap">
+    <form class="login-card" method="post" action="/login">
+      <div class="login-brand">
+        <span class="mark">
+          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"
+              d="M16 4 6 8.5v7c0 6 4.2 9.8 10 11.5 5.8-1.7 10-5.5 10-11.5v-7L16 4Z"/>
+            <circle cx="16" cy="14" r="2.7" fill="currentColor"/>
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              d="M16 16.7v4.6M12.6 21.3h6.8"/>
+          </svg>
+        </span>
+        <div style="text-align:center">
+          <h1>{{ app_name }}</h1>
+          <p>WireGuard management panel</p>
+        </div>
+      </div>
+
+      {% if error %}
+      <div class="banner banner-red" style="margin-bottom:18px">
+        {% include "icons/alert.svg" %}
+        <div class="banner-body">{{ error }}</div>
+      </div>
+      {% endif %}
+
+      <div class="field">
+        <label class="lbl" for="username">Username</label>
+        <input type="text" id="username" name="username" autocomplete="username"
+               autofocus required>
+      </div>
+      <div class="field">
+        <label class="lbl" for="password">Password</label>
+        <input type="password" id="password" name="password"
+               autocomplete="current-password" required>
+      </div>
+
+      <button class="btn btn-primary" type="submit">Sign in</button>
+    </form>
+  </div>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

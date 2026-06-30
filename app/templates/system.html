@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}System{% endblock %}
+{% block heading %}System{% endblock %}
+
+{% block content %}
+
+<div class="card section">
+  <div class="card-head">
+    <div class="card-title-ico">{% include "icons/cpu.svg" %}<h3>Host</h3></div>
+    {% if host.is_root %}<span class="badge badge-green"><span class="dot"></span>root</span>
+    {% else %}<span class="badge badge-amber"><span class="dot"></span>non-root</span>{% endif %}
+  </div>
+  <div class="card-pad">
+    <dl class="kv">
+      <dt>Distribution</dt><dd>{{ host.distro }}</dd>
+      <dt>Package manager</dt><dd class="mono">{{ host.package_manager or 'unknown' }}</dd>
+      <dt>WireGuard module</dt>
+      <dd>{% if host.wg_module %}<span class="badge badge-green"><span class="dot"></span>Available</span>
+          {% else %}<span class="badge badge-amber"><span class="dot"></span>Not detected</span>{% endif %}</dd>
+    </dl>
+    {% if not host.is_root %}
+    <div class="banner banner-amber" style="margin:18px 0 0">
+      {% include "icons/alert.svg" %}
+      <div class="banner-body">The panel isn't running as root. Installing Docker and managing
+        the container needs root — run via the systemd service or with sudo.</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">Step 1 — Docker</div>
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title-ico">{% include "icons/cpu.svg" %}<h3>Docker engine</h3></div>
+      {% if host.docker_running %}<span class="badge badge-green"><span class="dot"></span>Running</span>
+      {% elif host.docker_installed %}<span class="badge badge-amber"><span class="dot"></span>Installed, not running</span>
+      {% else %}<span class="badge badge-red"><span class="dot"></span>Not installed</span>{% endif %}
+    </div>
+    <div class="card-pad">
+      {% if host.docker_running %}
+        <p class="muted" style="margin:0">Docker is installed and the daemon is reachable. You're good to deploy WireGuard.</p>
+      {% else %}
+        <p style="margin:0 0 14px">
+          {% if host.docker_installed %}Docker is installed but the daemon isn't responding. Try starting it, or reinstall below.
+          {% else %}Docker isn't installed. WG-UI will install it using <span class="mono">{{ host.package_manager or 'your package manager' }}</span>.{% endif %}
+        </p>
+        <button class="btn btn-primary" id="install-btn"
+                onclick="wguiStream('/system/install-docker/stream', {console:'console', button:'install-btn'})">
+          {% include "icons/download.svg" %}Install Docker
+        </button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">Step 2 — WireGuard container</div>
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title-ico">{% include "icons/shield.svg" %}<h3>{{ status.image or 'lscr.io/linuxserver/wireguard' }}</h3></div>
+      {% if status.running %}<span class="badge badge-green"><span class="dot"></span>Running</span>
+      {% elif status.exists %}<span class="badge badge-amber"><span class="dot"></span>{{ status.state }}</span>
+      {% else %}<span class="badge badge-muted"><span class="dot"></span>Not deployed</span>{% endif %}
+    </div>
+    <div class="card-pad">
+      {% if not host.docker_running %}
+        <p class="muted" style="margin:0">Install and start Docker first.</p>
+      {% elif not status.exists %}
+        <p style="margin:0 0 14px">Pull the official image and start the container on UDP port
+          <span class="mono">{{ server.listen_port }}</span>.</p>
+        <button class="btn btn-primary" id="deploy-btn"
+                onclick="wguiStream('/system/deploy/stream', {console:'console', button:'deploy-btn'})">
+          {% include "icons/play.svg" %}Deploy WireGuard
+        </button>
+      {% else %}
+        <div class="row wrap gap-sm">
+          {% if status.running %}
+          <form method="post" action="/system/container/stop"><button class="btn">{% include "icons/stop.svg" %}Stop</button></form>
+          <form method="post" action="/system/container/restart"><button class="btn">{% include "icons/refresh.svg" %}Restart</button></form>
+          {% else %}
+          <form method="post" action="/system/container/start"><button class="btn btn-primary">{% include "icons/play.svg" %}Start</button></form>
+          {% endif %}
+          <button class="btn" id="deploy-btn"
+                  onclick="wguiStream('/system/deploy/stream', {console:'console', button:'deploy-btn'})">
+            {% include "icons/refresh.svg" %}Re-pull &amp; recreate
+          </button>
+          <form method="post" action="/system/container/remove" data-confirm="Remove the WireGuard container? Configs are kept; you can redeploy anytime.">
+            <button class="btn btn-danger">{% include "icons/trash.svg" %}Remove</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">Console</div>
+  <div class="card card-pad">
+    <div class="console" id="console">Output from installation and deployment appears here.</div>
+  </div>
+</div>
+
+{% if logs %}
+<div class="section">
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title-ico">{% include "icons/terminal.svg" %}<h3>Container logs</h3></div>
+      <a class="btn btn-sm btn-ghost" href="/system">{% include "icons/refresh.svg" %}Refresh</a>
+    </div>
+    <div class="card-pad"><div class="console" style="height:240px">{{ logs }}</div></div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

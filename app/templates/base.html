@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %} · {{ app_name }}</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">
+          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+            <path fill="currentColor" d="M16 2.5 4 7.5v8.2c0 7.2 4.9 11.7 12 13.8 7.1-2.1 12-6.6 12-13.8V7.5L16 2.5Z" opacity=".15"/>
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"
+              d="M16 3.7 5 8.2v7.5c0 6.5 4.4 10.7 11 12.6 6.6-1.9 11-6.1 11-12.6V8.2L16 3.7Z"/>
+            <circle cx="16" cy="13.5" r="3" fill="currentColor"/>
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              d="M16 16.5v5.5M12.5 22h7"/>
+          </svg>
+        </span>
+        <span class="brand-name">{{ app_name }}</span>
+      </div>
+
+      <nav class="nav">
+        <a href="/" class="nav-item {{ 'active' if active == 'dashboard' }}">
+          {% include "icons/grid.svg" %}<span>Dashboard</span>
+        </a>
+        <a href="/peers" class="nav-item {{ 'active' if active == 'peers' }}">
+          {% include "icons/users.svg" %}<span>Peers</span>
+        </a>
+        <a href="/server" class="nav-item {{ 'active' if active == 'server' }}">
+          {% include "icons/shield.svg" %}<span>Server</span>
+        </a>
+        <a href="/system" class="nav-item {{ 'active' if active == 'system' }}">
+          {% include "icons/cpu.svg" %}<span>System</span>
+        </a>
+        <a href="/settings" class="nav-item {{ 'active' if active == 'settings' }}">
+          {% include "icons/gear.svg" %}<span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span class="muted">v{{ version }}</span>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <h1 class="page-title">{% block heading %}{% endblock %}</h1>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">
+            {% include "icons/sun.svg" %}
+          </button>
+          {% if user %}
+          <div class="user-chip">
+            <span class="avatar">{{ user.username[0]|upper }}</span>
+            <span class="user-name">{{ user.username }}</span>
+          </div>
+          <a href="/logout" class="icon-btn" title="Log out" aria-label="Log out">
+            {% include "icons/logout.svg" %}
+          </a>
+          {% endif %}
+        </div>
+      </header>
+
+      <main class="content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

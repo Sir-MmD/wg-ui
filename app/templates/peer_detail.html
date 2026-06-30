@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ peer.name }}{% endblock %}
+{% block heading %}{{ peer.name }}{% endblock %}
+
+{% block content %}
+<div class="row-between section">
+  <a class="btn btn-sm btn-ghost" href="/peers">← All peers</a>
+  <div class="row gap-sm">
+    <form method="post" action="/peers/{{ peer.id }}/toggle">
+      <button class="btn btn-sm" type="submit">{% include "icons/power.svg" %}{{ 'Disable' if peer.enabled else 'Enable' }}</button>
+    </form>
+    <form method="post" action="/peers/{{ peer.id }}/delete" data-confirm="Delete peer “{{ peer.name }}”? This cannot be undone.">
+      <button class="btn btn-sm btn-danger" type="submit">{% include "icons/trash.svg" %}Delete</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title-ico">{% include "icons/qr.svg" %}<h3>Scan to connect</h3></div>
+      {% if peer.enabled %}<span class="badge badge-green"><span class="dot"></span>Enabled</span>
+      {% else %}<span class="badge badge-muted"><span class="dot"></span>Disabled</span>{% endif %}
+    </div>
+    <div class="card-pad" style="display:flex;flex-direction:column;align-items:center;gap:18px">
+      <div class="qr-box"><img src="/peers/{{ peer.id }}/qr" alt="WireGuard QR code" width="220" height="220"></div>
+      <p class="hint" style="text-align:center;max-width:280px">
+        Open the WireGuard app on your device and scan this code, or download the
+        configuration file below.
+      </p>
+      <a class="btn btn-primary" href="/peers/{{ peer.id }}/config">{% include "icons/download.svg" %}Download .conf</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title-ico">{% include "icons/activity.svg" %}<h3>Details</h3></div>
+    </div>
+    <div class="card-pad">
+      <dl class="kv">
+        <dt>Address</dt><dd class="mono">{{ peer.address }}</dd>
+        <dt>Public key</dt><dd class="mono" style="font-size:12px">{{ peer.public_key }}</dd>
+        <dt>Endpoint</dt><dd class="mono">{{ server.endpoint_host or 'SERVER_PUBLIC_IP' }}:{{ server.listen_port }}</dd>
+        <dt>DNS</dt><dd class="mono">{{ peer.dns or server.dns or '—' }}</dd>
+        <dt>Allowed IPs</dt><dd class="mono">{{ peer.allowed_ips or server.default_allowed_ips }}</dd>
+        <dt>Last handshake</dt><dd>{{ runtime.get('handshake', 0)|timeago }}</dd>
+        <dt>Transfer</dt><dd class="mono">↓ {{ runtime.get('rx',0)|humansize }} &nbsp; ↑ {{ runtime.get('tx',0)|humansize }}</dd>
+        {% if peer.note %}<dt>Note</dt><dd>{{ peer.note }}</dd>{% endif %}
+      </dl>
+    </div>
+  </div>
+</div>
+
+<div class="card section" style="margin-top:22px">
+  <div class="card-head">
+    <div class="card-title-ico">{% include "icons/terminal.svg" %}<h3>Configuration</h3></div>
+    <button class="btn btn-sm" data-copy="#peer-config">{% include "icons/copy.svg" %}Copy</button>
+  </div>
+  <div class="card-pad">
+    <div class="codeblock" id="peer-config">{{ config }}</div>
+  </div>
+</div>
+{% endblock %}

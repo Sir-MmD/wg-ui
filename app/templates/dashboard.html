@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+
+{% block content %}
+<div data-live-stats>
+
+  {% if user.must_change_password %}
+  <div class="banner banner-amber">
+    {% include "icons/alert.svg" %}
+    <div>
+      <div class="banner-title">You're using the default password</div>
+      <div class="banner-body">Change <span class="mono">admin / admin</span> before exposing this panel.</div>
+    </div>
+    <div class="banner-actions"><a class="btn btn-sm" href="/settings">Change password</a></div>
+  </div>
+  {% endif %}
+
+  {% if not status.running %}
+  <div class="banner banner-red">
+    {% include "icons/alert.svg" %}
+    <div>
+      <div class="banner-title">WireGuard is not running</div>
+      <div class="banner-body">
+        {% if not status.installed %}Docker isn't installed yet.
+        {% elif not status.daemon %}The Docker daemon isn't reachable.
+        {% elif not status.exists %}The WireGuard container hasn't been deployed.
+        {% else %}The container exists but is stopped.{% endif %}
+        Head to System to set it up.
+      </div>
+    </div>
+    <div class="banner-actions"><a class="btn btn-sm btn-primary" href="/system">Open System</a></div>
+  </div>
+  {% endif %}
+
+  {% if needs_endpoint %}
+  <div class="banner banner-amber">
+    {% include "icons/globe.svg" %}
+    <div>
+      <div class="banner-title">Set your public endpoint</div>
+      <div class="banner-body">Clients need a reachable address. Configure it on the Server page.</div>
+    </div>
+    <div class="banner-actions"><a class="btn btn-sm" href="/server">Configure</a></div>
+  </div>
+  {% endif %}
+
+  <div class="grid grid-stats section">
+    <div class="card stat">
+      <div class="stat-top">{% include "icons/shield.svg" %}<span class="stat-label">WireGuard</span></div>
+      {% if status.running %}
+        <div class="stat-value" style="color:var(--green)">Running</div>
+        <div class="stat-sub">Container healthy</div>
+      {% elif status.exists %}
+        <div class="stat-value" style="color:var(--amber)">Stopped</div>
+        <div class="stat-sub">Container is down</div>
+      {% else %}
+        <div class="stat-value" style="color:var(--muted)">Offline</div>
+        <div class="stat-sub">Not deployed</div>
+      {% endif %}
+    </div>
+
+    <div class="card stat">
+      <div class="stat-top">{% include "icons/users.svg" %}<span class="stat-label">Peers</span></div>
+      <div class="stat-value">{{ peers|length }}</div>
+      <div class="stat-sub">{{ peers|selectattr('enabled')|list|length }} enabled</div>
+    </div>
+
+    <div class="card stat">
+      <div class="stat-top">{% include "icons/activity.svg" %}<span class="stat-label">Online now</span></div>
+      <div class="stat-value" data-online-count>{{ online_count }}</div>
+      <div class="stat-sub">Handshake within 3 min</div>
+    </div>
+
+    <div class="card stat">
+      <div class="stat-top">{% include "icons/globe.svg" %}<span class="stat-label">Endpoint</span></div>
+      <div class="stat-value" style="font-size:22px">{{ server.endpoint_host or '—' }}</div>
+      <div class="stat-sub">UDP port {{ server.listen_port }}</div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-ico">{% include "icons/shield.svg" %}<h3>Server</h3></div>
+        <a class="btn btn-sm btn-ghost" href="/server">Manage</a>
+      </div>
+      <div class="card-pad">
+        <dl class="kv">
+          <dt>Public key</dt><dd class="mono" style="font-size:12px">{{ server.public_key }}</dd>
+          <dt>Tunnel address</dt><dd class="mono">{{ server.address }}</dd>
+          <dt>VPN subnet</dt><dd class="mono">{{ server.subnet }}</dd>
+          <dt>DNS</dt><dd class="mono">{{ server.dns or '—' }}</dd>
+          <dt>NAT / masquerade</dt><dd>{{ 'Enabled' if server.nat_enabled else 'Disabled' }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-ico">{% include "icons/cpu.svg" %}<h3>Host</h3></div>
+        <a class="btn btn-sm btn-ghost" href="/system">Details</a>
+      </div>
+      <div class="card-pad">
+        <dl class="kv">
+          <dt>Distribution</dt><dd>{{ host.distro }}</dd>
+          <dt>Package manager</dt><dd class="mono">{{ host.package_manager or 'unknown' }}</dd>
+          <dt>Docker</dt>
+          <dd>
+            {% if host.docker_running %}<span class="badge badge-green"><span class="dot"></span>Running</span>
+            {% elif host.docker_installed %}<span class="badge badge-amber"><span class="dot"></span>Installed</span>
+            {% else %}<span class="badge badge-red"><span class="dot"></span>Missing</span>{% endif %}
+          </dd>
+          <dt>WireGuard module</dt>
+          <dd>{% if host.wg_module %}<span class="badge badge-green"><span class="dot"></span>Available</span>
+              {% else %}<span class="badge badge-amber"><span class="dot"></span>Not detected</span>{% endif %}</dd>
+          <dt>Running as root</dt><dd>{{ 'Yes' if host.is_root else 'No' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" style="margin-top:26px">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-ico">{% include "icons/users.svg" %}<h3>Peers</h3></div>
+        <a class="btn btn-sm btn-primary" href="/peers">{% include "icons/plus.svg" %}Add peer</a>
+      </div>
+      {% if peers %}
+      <div class="table-wrap">
+        <table class="tbl">
+          <thead>
+            <tr><th>Name</th><th>Address</th><th>Status</th><th>Last handshake</th><th>Transfer</th></tr>
+          </thead>
+          <tbody>
+            {% for p in peers %}
+            {% set r = runtime.get(p.id, {}) %}
+            <tr data-peer="{{ p.id }}">
+              <td class="cell-name"><a href="/peers/{{ p.id }}">{{ p.name }}</a></td>
+              <td class="mono">{{ p.address }}</td>
+              <td>
+                <span class="badge {{ 'badge-muted' if not p.enabled else ('badge-green' if r.get('online') else 'badge-muted') }}" data-peer-status>
+                  <span class="dot"></span>{{ 'Disabled' if not p.enabled else ('Online' if r.get('online') else 'Offline') }}
+                </span>
+              </td>
+              <td class="muted" data-peer-handshake>{{ r.get('handshake', 0)|timeago }}</td>
+              <td class="muted mono" data-peer-transfer>↓ {{ r.get('rx',0)|humansize }}  ↑ {{ r.get('tx',0)|humansize }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty">
+        {% include "icons/users.svg" %}
+        <div>No peers yet. <a href="/peers" style="color:var(--accent-text);font-weight:600">Create your first client</a>.</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

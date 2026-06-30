@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Server{% endblock %}
+{% block heading %}Server{% endblock %}
+
+{% block content %}
+{% if saved %}
+<div class="banner banner-green">
+  {% include "icons/check.svg" %}
+  <div class="banner-body">
+    {% if saved == 'keys' %}Server keys regenerated and applied. Existing client configs must be re-issued.
+    {% else %}Server settings saved{% if status.running %} and applied to the running tunnel{% endif %}.{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<form method="post" action="/server">
+  <div class="card section">
+    <div class="card-head">
+      <div class="card-title-ico">{% include "icons/globe.svg" %}<h3>Connectivity</h3></div>
+    </div>
+    <div class="card-pad">
+      <div class="form-grid">
+        <div class="field">
+          <label class="lbl" for="endpoint_host">Public endpoint</label>
+          <div class="row gap-sm">
+            <input type="text" id="endpoint_host" name="endpoint_host" value="{{ server.endpoint_host }}"
+                   placeholder="vpn.example.com or 203.0.113.10">
+            <button type="button" class="btn" id="detect-ip-btn" onclick="wguiDetectIp()" style="flex-shrink:0">
+              {% include "icons/globe.svg" %}<span>Detect</span>
+            </button>
+          </div>
+          <span class="hint">The address clients dial. Auto-detected via Cloudflare on first run — click
+            Detect to refresh, then Save.</span>
+        </div>
+        <div class="field">
+          <label class="lbl" for="listen_port">Listen port (UDP)</label>
+          <input type="number" id="listen_port" name="listen_port" value="{{ server.listen_port }}" min="1" max="65535" required>
+          <span class="hint">Published on the host and used by clients. Changing it recreates the container.</span>
+        </div>
+        <div class="field">
+          <label class="lbl" for="dns">Client DNS</label>
+          <input type="text" id="dns" name="dns" value="{{ server.dns }}" placeholder="1.1.1.1">
+        </div>
+        <div class="field">
+          <label class="lbl" for="default_allowed_ips">Default Allowed IPs</label>
+          <input type="text" id="default_allowed_ips" name="default_allowed_ips" value="{{ server.default_allowed_ips }}">
+          <span class="hint">What client traffic is routed through the VPN.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card section">
+    <div class="card-head">
+      <div class="card-title-ico">{% include "icons/shield.svg" %}<h3>Network</h3></div>
+    </div>
+    <div class="card-pad">
+      <div class="form-grid">
+        <div class="field">
+          <label class="lbl" for="address">Server tunnel address</label>
+          <input type="text" id="address" name="address" value="{{ server.address }}" required>
+          <span class="hint">CIDR, e.g. 10.13.13.1/24</span>
+        </div>
+        <div class="field">
+          <label class="lbl" for="subnet">VPN subnet</label>
+          <input type="text" id="subnet" name="subnet" value="{{ server.subnet }}" required>
+          <span class="hint">Peer addresses are allocated from this range.</span>
+        </div>
+        <div class="field">
+          <label class="lbl" for="persistent_keepalive">Persistent keepalive (s)</label>
+          <input type="number" id="persistent_keepalive" name="persistent_keepalive" value="{{ server.persistent_keepalive }}" min="0" max="65535">
+        </div>
+        <div class="field">
+          <label class="lbl" for="mtu">MTU <span class="hint">(0 = default)</span></label>
+          <input type="number" id="mtu" name="mtu" value="{{ server.mtu }}" min="0" max="9000">
+        </div>
+        <div class="field full">
+          <label class="switch">
+            <input type="checkbox" name="nat_enabled" {{ 'checked' if server.nat_enabled }}>
+            <span><strong>Enable NAT / masquerade</strong> — let peers reach the internet through this host (recommended for a full-tunnel VPN).</span>
+          </label>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">{% include "icons/check.svg" %}Save &amp; apply</button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<div class="card section">
+  <div class="card-head">
+    <div class="card-title-ico">{% include "icons/key.svg" %}<h3>Server keys</h3></div>
+  </div>
+  <div class="card-pad">
+    <dl class="kv">
+      <dt>Public key</dt><dd class="mono" style="font-size:12px">{{ server.public_key }}</dd>
+    </dl>
+    <div class="banner banner-amber" style="margin:18px 0 0">
+      {% include "icons/alert.svg" %}
+      <div class="banner-body">
+        Regenerating the server keypair invalidates every existing client config — they'll
+        all need to be downloaded again.
+      </div>
+    </div>
+    <div class="form-actions">
+      <form method="post" action="/server/regenerate-keys" data-confirm="Regenerate the server keypair? All existing client configs will stop working until re-issued.">
+        <button class="btn btn-danger" type="submit">{% include "icons/refresh.svg" %}Regenerate keys</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

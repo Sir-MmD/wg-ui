@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block heading %}Settings{% endblock %}
+
+{% block content %}
+{% if saved %}
+<div class="banner banner-green">
+  {% include "icons/check.svg" %}<div class="banner-body">Password updated successfully.</div>
+</div>
+{% endif %}
+{% if error %}
+<div class="banner banner-red">
+  {% include "icons/alert.svg" %}<div class="banner-body">{{ error }}</div>
+</div>
+{% endif %}
+
+<div class="card section" style="max-width:540px">
+  <div class="card-head">
+    <div class="card-title-ico">{% include "icons/key.svg" %}<h3>Change password</h3></div>
+  </div>
+  <form method="post" action="/settings/password" class="card-pad">
+    <div class="field" style="margin-bottom:16px">
+      <label class="lbl" for="current_password">Current password</label>
+      <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+    </div>
+    <div class="field" style="margin-bottom:16px">
+      <label class="lbl" for="new_password">New password</label>
+      <input type="password" id="new_password" name="new_password" autocomplete="new-password" minlength="6" required>
+      <span class="hint">At least 6 characters.</span>
+    </div>
+    <div class="field" style="margin-bottom:18px">
+      <label class="lbl" for="confirm_password">Confirm new password</label>
+      <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" minlength="6" required>
+    </div>
+    <button class="btn btn-primary" type="submit">{% include "icons/check.svg" %}Update password</button>
+  </form>
+</div>
+
+<div class="card section" style="max-width:540px">
+  <div class="card-head">
+    <div class="card-title-ico">{% include "icons/activity.svg" %}<h3>About</h3></div>
+  </div>
+  <div class="card-pad">
+    <dl class="kv">
+      <dt>Panel</dt><dd>{{ app_name }} v{{ version }}</dd>
+      <dt>Signed in as</dt><dd>{{ user.username }}</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}

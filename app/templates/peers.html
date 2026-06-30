@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Peers{% endblock %}
+{% block heading %}Peers{% endblock %}
+
+{% block content %}
+<div data-live-stats>
+
+  <div class="row-between section">
+    <p class="muted" style="margin:0">Each peer is a client device that can connect to your VPN.</p>
+    <button class="btn btn-primary" onclick="document.getElementById('add-peer').open = true; document.getElementById('peer-name').focus();">
+      {% include "icons/plus.svg" %}Add peer
+    </button>
+  </div>
+
+  <details class="card section" id="add-peer">
+    <summary style="list-style:none;cursor:pointer;padding:18px 24px;border-bottom:1px solid var(--border);font-weight:600;display:flex;align-items:center;gap:10px">
+      {% include "icons/plus.svg" %} New peer
+    </summary>
+    <form method="post" action="/peers" class="card-pad">
+      <div class="form-grid">
+        <div class="field">
+          <label class="lbl" for="peer-name">Name</label>
+          <input type="text" id="peer-name" name="name" placeholder="e.g. laptop, phone" required>
+        </div>
+        <div class="field">
+          <label class="lbl" for="peer-dns">DNS <span class="hint">(optional override)</span></label>
+          <input type="text" id="peer-dns" name="dns" placeholder="defaults to server DNS">
+        </div>
+        <div class="field">
+          <label class="lbl" for="peer-allowed">Allowed IPs <span class="hint">(client routing)</span></label>
+          <input type="text" id="peer-allowed" name="allowed_ips" placeholder="defaults to 0.0.0.0/0, ::/0">
+        </div>
+        <div class="field full">
+          <label class="lbl" for="peer-note">Note <span class="hint">(optional)</span></label>
+          <input type="text" id="peer-note" name="note" placeholder="anything to help you remember this device">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">{% include "icons/plus.svg" %}Create peer</button>
+      </div>
+    </form>
+  </details>
+
+  <div class="card">
+    {% if peers %}
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>Name</th><th>Address</th><th>Status</th><th>Last handshake</th><th>Transfer</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for p in peers %}
+          {% set r = runtime.get(p.id, {}) %}
+          <tr data-peer="{{ p.id }}">
+            <td class="cell-name">
+              <a href="/peers/{{ p.id }}">{{ p.name }}</a>
+              {% if p.note %}<div class="hint">{{ p.note }}</div>{% endif %}
+            </td>
+            <td class="mono">{{ p.address }}</td>
+            <td>
+              <span class="badge {{ 'badge-muted' if not p.enabled else ('badge-green' if r.get('online') else 'badge-muted') }}" data-peer-status>
+                <span class="dot"></span>{{ 'Disabled' if not p.enabled else ('Online' if r.get('online') else 'Offline') }}
+              </span>
+            </td>
+            <td class="muted" data-peer-handshake>{{ r.get('handshake', 0)|timeago }}</td>
+            <td class="muted mono" data-peer-transfer>↓ {{ r.get('rx',0)|humansize }}  ↑ {{ r.get('tx',0)|humansize }}</td>
+            <td class="cell-actions">
+              <a class="btn btn-sm btn-ghost" href="/peers/{{ p.id }}" title="View / QR">{% include "icons/qr.svg" %}</a>
+              <a class="btn btn-sm btn-ghost" href="/peers/{{ p.id }}/config" title="Download config">{% include "icons/download.svg" %}</a>
+              <form method="post" action="/peers/{{ p.id }}/toggle">
+                <button class="btn btn-sm btn-ghost" type="submit" title="{{ 'Disable' if p.enabled else 'Enable' }}">{% include "icons/power.svg" %}</button>
+              </form>
+              <form method="post" action="/peers/{{ p.id }}/delete" data-confirm="Delete peer “{{ p.name }}”? This cannot be undone.">
+                <button class="btn btn-sm btn-ghost btn-danger" type="submit" title="Delete">{% include "icons/trash.svg" %}</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      {% include "icons/users.svg" %}
+      <div>No peers yet — click <strong>Add peer</strong> to create your first client.</div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
